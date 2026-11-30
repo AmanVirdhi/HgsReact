@@ -1,4 +1,4 @@
-# ?? Hostel Grievance System (HGS)
+# AI Integrated Hostel Grievance System (HGS)
 
 A full-stack web application for managing hostel complaints and grievances with role-based access control.
 
