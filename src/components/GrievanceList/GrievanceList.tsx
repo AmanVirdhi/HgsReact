@@ -16,7 +16,14 @@ import {
   Menu,
   MenuItem,
   TablePagination,
-  TableSortLabel
+  TableSortLabel,
+  Chip,
+  Button,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Typography
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 
@@ -301,13 +308,25 @@ export const GrievanceList: React.FC = () => {
   const [order, setOrder] = useState<Order>('asc');
   const [orderBy, setOrderBy] = useState<keyof HgsTypes>('id');
   const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiSelectedRow, setAiSelectedRow] =
+  useState<HgsTypes | null>(null);
+
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
 
   useEffect(() => {
+  fetchGrievanceList();
+
+  const interval = setInterval(() => {
     fetchGrievanceList();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, user?.email]);
+  }, 5000);
+
+  return () => clearInterval(interval);
+
+}, [isAdmin, user?.email]);
 
   const fetchGrievanceList = async () => {
     try {
@@ -322,6 +341,35 @@ export const GrievanceList: React.FC = () => {
       console.error('Error fetching grievance list:', error);
     }
   };
+
+  const handleRetry = async (id: string) => {
+  try {
+    setRetryingId(id);
+    setGrievanceMessage('');
+
+    await typesService.retryAiAnalysis(id);
+
+    setGrievanceMessage('AI analysis retry queued successfully!');
+
+    await fetchGrievanceList();
+
+    setTimeout(() => {
+      setGrievanceMessage('');
+    }, 3000);
+
+  } catch (error) {
+    console.error('Error retrying AI analysis:', error);
+
+    setGrievanceMessage('Failed to retry AI analysis. Please try again.');
+
+    setTimeout(() => {
+      setGrievanceMessage('');
+    }, 3000);
+
+  } finally {
+    setRetryingId(null);
+  }
+};
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, row: HgsTypes) => {
     setAnchorEl(event.currentTarget);
@@ -344,6 +392,16 @@ export const GrievanceList: React.FC = () => {
     setShowDeleteModal(true);
     setAnchorEl(null);
   };
+
+  const handleViewAiDetails = (row: HgsTypes) => {
+  setAiSelectedRow(row);
+  setAiModalOpen(true);
+};
+
+const handleCloseAiDetails = () => {
+  setAiModalOpen(false);
+  setAiSelectedRow(null);
+};
 
   const confirmDelete = async () => {
     if (selectedRow) {
@@ -466,6 +524,7 @@ export const GrievanceList: React.FC = () => {
                       </TableSortLabel>
                     </TableCell>
                     <TableCell>Description</TableCell>
+                    <TableCell align="center">AI Analysis</TableCell>
                     <TableCell align="center">Actions</TableCell>
                   </TableRow>
                 </StyledTableHead>
@@ -479,6 +538,59 @@ export const GrievanceList: React.FC = () => {
                       <TableCell>{row.course}</TableCell>
                       <TableCell>{row.mobile}</TableCell>
                       <TableCell>{row.description}</TableCell>
+                      <TableCell align="center">
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'center' }}>
+
+    <Chip
+      size="small"
+      label={row.aiAnalysisStatus || 'Not Started'}
+      color={
+        row.aiAnalysisStatus === 'Completed' ? 'success' :
+        row.aiAnalysisStatus === 'Failed' ? 'error' :
+        row.aiAnalysisStatus === 'Processing' ? 'info' :
+        'warning'
+      }
+    />
+
+    {row.aiAnalysisStatus === 'Completed' && row.aiPriority && (
+      <Chip
+        size="small"
+        label={`Priority: ${row.aiPriority}`}
+        color={
+          row.aiPriority === 'Critical' ? 'error' :
+          row.aiPriority === 'High' ? 'warning' :
+          row.aiPriority === 'Medium' ? 'info' :
+          'success'
+        }
+        variant="outlined"
+      />
+    )}
+
+    {isAdmin && row.aiAnalysisStatus === 'Completed' && (
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={() => handleViewAiDetails(row)}
+        sx={{ textTransform: 'none' }}
+      >
+        View Details
+      </Button>
+    )}
+
+    {isAdmin && row.aiAnalysisStatus === 'Failed' && (
+      <Button
+        size="small"
+        variant="outlined"
+        color="error"
+        disabled={retryingId === row.id}
+        onClick={() => handleRetry(row.id)}
+      >
+        {retryingId === row.id ? 'Retrying...' : 'Retry'}
+      </Button>
+    )}
+
+  </div>
+</TableCell>
                       <TableCell align="center">
                         <ActionButton onClick={(e) => handleMenuOpen(e, row)}>
                           <MoreVertIcon />
@@ -516,6 +628,85 @@ export const GrievanceList: React.FC = () => {
           </TableWrapper>
         </Container>
       </PageWrapper>
+
+{/* AI Analysis Details Modal */}
+<Dialog
+  open={aiModalOpen}
+  onClose={handleCloseAiDetails}
+  fullWidth
+  maxWidth="sm"
+>
+  <DialogTitle>
+    🤖 AI Grievance Analysis
+  </DialogTitle>
+
+  <DialogContent dividers>
+    {aiSelectedRow && (
+      <>
+        <Typography variant="subtitle2" color="text.secondary">
+          Grievance ID
+        </Typography>
+        <Typography paragraph>
+          {aiSelectedRow.id}
+        </Typography>
+
+        <Typography variant="subtitle2" color="text.secondary">
+          AI Category
+        </Typography>
+        <Typography paragraph>
+          {aiSelectedRow.aiCategory || 'Not available'}
+        </Typography>
+
+        <Typography variant="subtitle2" color="text.secondary">
+          AI Priority
+        </Typography>
+        <Chip
+          label={aiSelectedRow.aiPriority || 'Not available'}
+          color={
+            aiSelectedRow.aiPriority === 'Critical' ? 'error' :
+            aiSelectedRow.aiPriority === 'High' ? 'warning' :
+            aiSelectedRow.aiPriority === 'Medium' ? 'info' :
+            'success'
+          }
+        />
+
+        <Typography variant="subtitle2" sx={{ mt: 2 }}>
+          AI Summary
+        </Typography>
+        <Typography paragraph>
+          {aiSelectedRow.aiSummary || 'Not available'}
+        </Typography>
+
+        <Typography variant="subtitle2">
+          Recommended Solution
+        </Typography>
+        <Typography paragraph>
+          {aiSelectedRow.aiRecommendation || 'Not available'}
+        </Typography>
+
+        <Typography variant="subtitle2">
+          Recommended Department
+        </Typography>
+        <Typography paragraph>
+          {aiSelectedRow.aiDepartment || 'Not available'}
+        </Typography>
+
+        <Typography variant="caption" color="text.secondary">
+          Analyzed At:{' '}
+          {aiSelectedRow.aiAnalyzedAt
+            ? new Date(aiSelectedRow.aiAnalyzedAt).toLocaleString()
+            : 'Not available'}
+        </Typography>
+      </>
+    )}
+  </DialogContent>
+
+  <DialogActions>
+    <Button onClick={handleCloseAiDetails}>
+      Close
+    </Button>
+  </DialogActions>
+</Dialog>
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (

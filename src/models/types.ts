@@ -21,6 +21,15 @@ export interface HgsTypes {
   description: string;
   userEmail?: string;
   status?: 'pending' | 'in-progress' | 'resolved';
+
+  // AI Analysis Properties
+  aiCategory?: string | null;
+  aiPriority?: 'Low' | 'Medium' | 'High' | 'Critical' | null;
+  aiSummary?: string | null;
+  aiRecommendation?: string | null;
+  aiDepartment?: string | null;
+  aiAnalysisStatus?: 'NotStarted' | 'Pending' | 'Processing' | 'Completed' | 'Failed';
+  aiAnalyzedAt?: string | null;
 }
 
 export interface AuthResponse {
