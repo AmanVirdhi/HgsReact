@@ -2,10 +2,10 @@ import axios from 'axios';
 import { HgsTypes } from '../models/types';
 
 const API_BASE = 'https://hgs-dotnet-2026.onrender.com/api';
+// const API_BASE = 'https://localhost:7289/api';
 
 export const typesService = {
   addGrievance: async (data: HgsTypes): Promise<HgsTypes> => {
-    // Send direct object with proper string types for room/mobile
     const apiData = {
       name: data.name,
       grievancetypes: data.grievancetypes,
@@ -45,5 +45,9 @@ export const typesService = {
     };
     await axios.put(`${API_BASE}/HgsInfo/${data.id}`, apiData);
     return true;
+  },
+
+  retryAiAnalysis: async (id: string | number): Promise<void> => {
+    await axios.post(`${API_BASE}/HgsInfo/${id}/retry-ai`);
   }
 };
