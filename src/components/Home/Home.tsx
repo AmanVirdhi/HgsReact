@@ -162,13 +162,12 @@ export const Home: React.FC = () => {
             </FeatureCard>
             <FeatureCard>
               <FeatureIcon>✅</FeatureIcon>
-              <FeatureTitle>Quick Resolution</FeatureTitle>
+              <FeatureTitle>AI-assisted review</FeatureTitle>
             </FeatureCard>
           </FeaturesGrid>
 
           <Content>
-            We empower residents to voice their issues and receive timely support. We believe that every concern matters 
-            and strive to ensure that your living experience is comfortable and enjoyable.
+            Get a suggested priority, department, and next action for each complaint.
           </Content>
 
           <Highlight>
